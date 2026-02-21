@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="no">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pro Racing Game</title>
+<style>
+body {
+    margin: 0;
+    background: #111;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    height: 100vh;
+    font-family: Arial, sans-serif;
+}
+.game {
+    position: relative;
+    width: 400px;
+    height: 700px;
+    background: #333;
+    overflow: hidden;
+    border-radius: 20px;
+    box-shadow: 0 20px 50px rgba(0,0,0,0.6);
+}
+.road {
+    position: absolute;
+    width: 100%;
+    height: 200%;
+    background: repeating-linear-gradient(
+        #444 0px,
+        #444 40px,
+        #555 40px,
+        #555 80px
+    );
+    animation: moveRoad 1s linear infinite;
+}
+@keyframes moveRoad {
+    0% { top: -100%; }
+    100% { top: 0%; }
+}
+.car {
+    position: absolute;
+    bottom: 40px;
+    left: 170px;
+    width: 60px;
+    height: 100px;
+    background: red;
+    border-radius: 10px;
+    box-shadow: 0 0 20px red;
+}
+.enemy {
+    position: absolute;
+    width: 60px;
+    height: 100px;
+    background: cyan;
+    border-radius: 10px;
+    top: -120px;
+}
+.scoreboard {
+    position: absolute;
+    top: 10px;
+    left: 10px;
+    color: white;
+    font-size: 20px;
+}
+.game-over {
+    position: absolute;
+    width: 100%;
+    height: 100%;
+    background: rgba(0,0,0,0.8);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    flex-direction: column;
+    color: white;
+    font-size: 24px;
+    display: none;
+}
+button {
+    padding: 10px 20px;
+    margin-top: 20px;
+    border: none;
+    background: red;
+    color: white;
+    font-size: 18px;
+    cursor: pointer;
+    border-radius: 5px;
+}
+</style>
+</head>
+<body>
+
+<div class="game">
+    <div class="road"></div>
+    <div class="scoreboard">Score: <span id="score">0</span> | Highscore: <span id="highscore">0</span></div>
+    <div class="car" id="car"></div>
+    <div class="game-over" id="gameOver">
+        💥 Game Over<br>
+        <button onclick="restart()">Restart</button>
+    </div>
+</div>
+
+<script>
+const game = document.querySelector('.game');
+const car = document.getElementById('car');
+const gameOverScreen = document.getElementById('gameOver');
+const scoreEl = document.getElementById('score');
+const highScoreEl = document.getElementById('highscore');
+
+let carX = 170;
+let enemies = [];
+let speed = 5;
+let score = 0;
+let highscore = 0;
+let playing = true;
+
+// Spawn 3 enemy biler
+for(let i=0;i<3;i++){
+    let enemy = document.createElement('div');
+    enemy.classList.add('enemy');
+    resetEnemy(enemy);
+    game.appendChild(enemy);
+    enemies.push(enemy);
+}
+
+document.addEventListener('keydown', e=>{
+    if(!playing) return;
+    if(e.key === "ArrowLeft" && carX > 0) carX -= 20;
+    if(e.key === "ArrowRight" && carX < 340) carX += 20;
+    car.style.left = carX + "px";
+});
+
+function resetEnemy(enemy){
+    enemy.style.top = (-150 - Math.random()*500) + "px";
+    enemy.style.left = Math.floor(Math.random()*340) + "px";
+}
+
+function gameLoop(){
+    if(!playing) return;
+    enemies.forEach(enemy=>{
+        let top = parseFloat(enemy.style.top);
+        top += speed;
+        if(top > 700){
+            top = -120 - Math.random()*300;
+            enemy.style.left = Math.floor(Math.random()*340) + "px";
+            score++;
+            speed += 0.2;
+            scoreEl.textContent = score;
+            if(score>highscore) highscore = score;
+            highScoreEl.textContent = highscore;
+        }
+        enemy.style.top = top + "px";
+        if(collision(car, enemy)){
+            playing = false;
+            gameOverScreen.style.display = "flex";
+        }
+    });
+    requestAnimationFrame(gameLoop);
+}
+
+function collision(a,b){
+    const rect1 = a.getBoundingClientRect();
+    const rect2 = b.getBoundingClientRect();
+    return !(
+        rect1.top > rect2.bottom ||
+        rect1.bottom < rect2.top ||
+        rect1.right < rect2.left ||
+        rect1.left > rect2.right
+    );
+}
+
+function restart(){
+    location.reload();
+}
+
+gameLoop();
+</script>
+
+</body>
+</html>
